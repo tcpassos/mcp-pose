@@ -1,0 +1,18 @@
+mcp-pose
+Copyright (c) 2026 Tiago Passos. MIT License, see LICENSE.
+
+The page (python/mcp_pose/pose.html) and the body shapes (python/mcp_pose/shapes.txt) include:
+
+MakeHuman
+  The mannequin's mesh, skeleton, skin weights and body shapes come from the MakeHuman Community base
+  mesh and macro targets, released under CC0 1.0. http://www.makehumancommunity.org
+
+3D Poser for ComfyUI (ComfyUI-Poser3D)
+  Copyright 2026 theCosmicCrafter and contributors. Apache License 2.0, see
+  licenses/ComfyUI-Poser3D-Apache-2.0.txt. The mannequin's file (src/data/body.glb.gz) was made from the one that
+  project builds out of the MakeHuman files, and was changed here: the torso and the face were made again from the
+  MakeHuman base mesh, the skin was smoothed, and the body shapes were added. That product includes software derived
+  from the Apache License 2.0 project "NodeRig" maintained by WizarDiego: https://github.com/WizarDiego/NodeRig
+
+three.js
+  Copyright 2010-2026 three.js authors. MIT License, see licenses/three.js-MIT.txt.

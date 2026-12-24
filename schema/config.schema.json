@@ -1,0 +1,90 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/tcpassos/mcp-pose/schema/config.schema.json",
+  "title": "mcp-pose config",
+  "description": "What a server tells the page, under the key \"mcp-pose\" of the tool result's _meta, structuredContent or JSON text.",
+  "type": "object",
+  "required": ["version", "saveTool"],
+  "properties": {
+    "version": { "const": 1 },
+    "saveTool": { "$ref": "#/$defs/tool", "description": "Called with its arguments plus `pose` and `guides` when the user is done. Answers with {\"message\"} or {\"error\"}." },
+    "saveUrl": { "type": "string", "pattern": "^https?://", "description": "Where `pose` and `guides` are sent first, as the JSON body of a POST. The save tool is called when that request cannot be made at all." },
+    "sizes": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/size" }, "default": [[896, 1152], [1024, 1024], [1152, 896]], "description": "The sizes of picture to pick from, in pixels." },
+    "guides": { "type": "array", "minItems": 1, "items": { "enum": ["line", "mesh", "openpose"] }, "description": "The pictures of the pose to make. Default: all." },
+    "pose": { "$ref": "#/$defs/pose" },
+    "points": { "$ref": "#/$defs/points" },
+    "poseResource": { "type": "string", "description": "URI of a resource whose text is the pose saved last, or empty. It comes before `pose` and `points`." },
+    "shapesResource": { "type": "string", "description": "URI of the resource with the body shapes." },
+    "image": { "$ref": "#/$defs/picture", "description": "The picture the pose came from, shown faintly behind the mannequin." },
+    "imageTool": { "$ref": "#/$defs/tool", "description": "A tool that answers with that picture." },
+    "message": { "type": "string", "description": "What the page says in the chat, as the user, once the pose is saved. Empty: nothing. Default: a short line in the user's language." },
+    "locale": { "type": "string", "description": "The language of the page, as a BCP 47 tag. Default: the chat program's." },
+    "bodyNote": { "type": "string", "description": "A line under the measures of the body." }
+  },
+  "$defs": {
+    "tool": {
+      "type": "object",
+      "required": ["name"],
+      "properties": { "name": { "type": "string", "minLength": 1 }, "arguments": { "type": "object" } }
+    },
+    "size": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "integer", "minimum": 64, "maximum": 4096 } },
+    "picture": {
+      "type": "object",
+      "required": ["mimeType", "data"],
+      "properties": { "mimeType": { "enum": ["image/png", "image/jpeg", "image/webp"] }, "data": { "type": "string", "contentEncoding": "base64" } }
+    },
+    "point": { "type": "array", "minItems": 3, "maxItems": 3, "items": { "type": "number" } },
+    "pose": {
+      "type": "object",
+      "description": "A pose as the page saves it.",
+      "required": ["version", "size", "camera", "figures"],
+      "properties": {
+        "version": { "const": 1 },
+        "size": { "$ref": "#/$defs/size" },
+        "camera": {
+          "type": "object",
+          "description": "Round `target`, `az` degrees to its left and `el` above, `dist` metres away. Its vertical field of view is 30 degrees.",
+          "required": ["az", "el", "dist", "target"],
+          "properties": { "az": { "type": "number" }, "el": { "type": "number" }, "dist": { "type": "number", "minimum": 0.1, "maximum": 50 }, "target": { "$ref": "#/$defs/point" } }
+        },
+        "figures": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 2,
+          "items": {
+            "type": "object",
+            "required": ["at", "turn", "q"],
+            "properties": {
+              "at": { "$ref": "#/$defs/point", "description": "Where the person stands, in metres." },
+              "turn": { "type": "number", "description": "The way they face, in degrees." },
+              "q": { "type": "object", "description": "The turn of each bone from rest, as a quaternion x, y, z, w. A bone that is not here is at rest.", "additionalProperties": { "type": "array", "minItems": 4, "maxItems": 4, "items": { "type": "number" } } },
+              "body": { "type": "object", "description": "Measures of the body: sex, age, height, weight, muscle, head, torso, arms, legs, shoulders.", "additionalProperties": { "type": "number" } }
+            }
+          }
+        }
+      }
+    },
+    "points": {
+      "type": "object",
+      "description": "People found in a picture of the first of `sizes`: points in metres seen from its camera, x to the right of the picture, y up, z toward the viewer (below zero in front of the camera).",
+      "required": ["people"],
+      "properties": {
+        "focal": { "type": "number", "exclusiveMinimum": 0, "description": "The camera's focal length in pixels. Default: the picture's diagonal." },
+        "people": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 2,
+          "items": {
+            "type": "object",
+            "description": "Left and right are the person's own.",
+            "required": ["shoulder_l", "shoulder_r", "hip_l", "hip_r"],
+            "patternProperties": {
+              "^(nose|(ear|shoulder|elbow|wrist|hip|knee|ankle|toes)_[lr])$": { "$ref": "#/$defs/point" },
+              "^hand_[lr]$": { "type": "array", "minItems": 21, "maxItems": 21, "items": { "$ref": "#/$defs/point" }, "description": "The wrist, then thumb, index, middle, ring and little finger, each from its base to its tip." }
+            }
+          }
+        }
+      }
+    }
+  }
+}

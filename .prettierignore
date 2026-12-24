@@ -1,0 +1,4 @@
+dist
+src/data/*.json
+python
+package-lock.json

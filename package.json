@@ -1,0 +1,32 @@
+{
+  "name": "mcp-pose",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A pose editor for a chat, as an MCP App: a 3D mannequin to pose, and the guide pictures of the pose.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "build": "tsc && vite build && node scripts/place.mjs",
+    "test": "vitest run",
+    "e2e": "node tests/e2e/run.mjs",
+    "playground": "npm run build && node scripts/playground.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tcpassos/mcp-pose.git"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "prettier": "^3.10.3",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vite-plugin-singlefile": "^2.3.4",
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "three": "^0.188.0"
+  }
+}

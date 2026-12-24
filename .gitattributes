@@ -1,0 +1,4 @@
+*.gz binary
+python/mcp_pose/pose.html -diff linguist-generated
+python/mcp_pose/shapes.txt -diff linguist-generated
+src/data/*.json -diff linguist-generated
