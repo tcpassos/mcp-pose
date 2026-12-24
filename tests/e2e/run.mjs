@@ -13,6 +13,7 @@ const SHAPES = 'ui://test/shapes';
 const POSE = 'pose://p1';
 const shapes = read('python/mcp_pose/shapes.txt');
 const person = JSON.parse(read('tests/fixtures/person.json'));
+const hug = JSON.parse(read('tests/fixtures/hug.json'));
 const only = process.argv.slice(2).join(' ');
 
 const text = value => ({
@@ -192,6 +193,38 @@ test(
     assert.ok(sum / 4 < 0.05 * focal, `mean error ${sum / 4} px`);
     assert.equal(await frame.isVisible('#shape'), false, 'one size: nothing to pick');
     assert.deepEqual((await use(frame, outer)).pose.size, person.size);
+  },
+);
+
+test(
+  'two people who hug stand each where the picture has them',
+  { result: opens({ sizes: [hug.size], points: hug.points }) },
+  async (frame, outer) => {
+    const [w, h] = hug.size;
+    const sent = await use(frame, outer);
+    // each person has a colour in the shaded guide: green, and purple
+    const seen = await outer.evaluate(async data => {
+      const img = new Image();
+      img.src = 'data:image/png;base64,' + data;
+      await img.decode();
+      const canvas = Object.assign(document.createElement('canvas'), { width: img.width, height: img.height });
+      const g = canvas.getContext('2d');
+      g.drawImage(img, 0, 0);
+      const { data: px } = g.getImageData(0, 0, img.width, img.height);
+      const sums = [0, 0, 0, 0];
+      for (let i = 0; i < px.length; i += 4) {
+        if (px[i] + px[i + 1] + px[i + 2] < 90) continue;
+        const who = px[i + 1] > px[i] ? 0 : 2;
+        sums[who] += (i / 4) % img.width;
+        sums[who + 1]++;
+      }
+      return [sums[0] / sums[1], sums[2] / sums[3]];
+    }, sent.guides.mesh.data);
+    const hips = hug.points.people.map(p => {
+      const [l, r] = [p.hip_l, p.hip_r].map(at => w / 2 - (Math.hypot(w, h) * at[0]) / at[2]);
+      return (l + r) / 2;
+    });
+    hips.forEach((x, i) => assert.ok(Math.abs(seen[i] - x) < 45, `person ${i + 1} at ${seen[i]}, not ${x}`));
   },
 );
 
