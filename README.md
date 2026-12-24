@@ -74,14 +74,14 @@ The page reads it from the result of the tool that opened it, under the key `mcp
 | | |
 |---|---|
 | `version` | `1` |
-| `saveTool` | `{ "name", "arguments" }`: called with its arguments plus `pose` and `guides`. It answers with `{}`, `{"message": "…"}` or `{"error": "…"}`, which is shown to the user |
+| `saveTool` | `{ "name", "arguments" }`: called with its arguments plus `pose` and `guides`. It answers with `{}`, `{"message": "…"}` or `{"error": "…"}`, with a text to show to the user |
 | `saveUrl` | Where to send them first, see below |
 | `sizes` | The sizes of picture to pick from, in pixels. One: nothing to pick. Default: portrait, square and landscape of about one megapixel |
 | `guides` | Among `line`, `mesh` and `openpose`. Default: all |
 | `poseResource` | URI of a resource of yours whose text is the pose saved last, or empty. Comes before `pose` and `points` |
 | `pose` | A pose this page saved |
 | `points` | The people found in a picture, see below |
-| `image`, `imageTool` | The picture the pose came from, shown faintly behind the mannequin: `{ "mimeType", "data" }`, or a tool that answers with an image |
+| `image`, `imageTool` | The picture the pose came from, of the size in `sizes`, shown faintly behind the mannequin: `{ "mimeType", "data" }`, or a tool that answers with an image |
 | `shapesResource` | URI of the resource with the body shapes (0.9 MB), read once the page is open. Without it, or in a chat program that lets no page read a resource, age, height, weight and muscle are not offered |
 | `message` | What the page says in the chat for the user. Empty: nothing |
 | `locale` | The language, where the chat program's own is not wanted |
@@ -93,6 +93,8 @@ and body. Store it as it is: it opens again just the same. `guides` has one pict
 
 **Opening the same pose again.** A chat program shows the page anew when the user comes back to the conversation, with the
 same tool result as the first time. With a `poseResource` the page then opens with what was saved last.
+What is not saved yet is kept in the browser, where the chat program gives the page a storage, under the save tool's `arguments`: put
+the pose's id there. It gives way to a pose saved from elsewhere in the meantime, and with no `arguments` nothing is kept.
 
 **From a picture.** `points` is `{ "people": [...], "focal": ... }`, for a picture of the first of `sizes`. Each person has named
 points in metres, seen from the picture's camera: x to the right, y up, z toward the viewer, so below zero in front of the camera.

@@ -110,13 +110,6 @@ const storage = (() => {
     return false;
   }
 })(); // a sandboxed page has none
-const forget = key => {
-  try {
-    localStorage.removeItem(key);
-  } catch {
-    /* nothing was kept */
-  }
-};
 const read = key => {
   try {
     return JSON.parse(localStorage.getItem(key));
@@ -135,14 +128,27 @@ const write = (key, value) => {
 const ui = { hint: 0, ...read('mcp-pose-ui') };
 const KEPT = 'mcp-pose-kept',
   KEPT_MOST = 12;
-const kept = read(KEPT);
-const mine = Array.isArray(kept) ? kept.filter(m => typeof m?.name === 'string' && readPose(m.pose)) : [];
+const mine = [];
+function readMine() {
+  const kept = read(KEPT);
+  mine.splice(
+    0,
+    mine.length,
+    ...(Array.isArray(kept) ? kept.filter(m => typeof m?.name === 'string' && readPose(m.pose)) : []),
+  );
+}
+readMine();
+addEventListener('storage', e => {
+  if (e.key !== KEPT || !options) return;
+  readMine(); // kept or deleted in another editor of this browser
+  drawMine();
+});
 const plain = text => text.replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
 
 // ---- what is said ----
 let quiet;
+/** Goes away after a while, or with `stay` once the pose changes. `act`: [label, what it does]. */
 function say(text, how = '', act = null) {
-  // act: [label, what it does]
   const s = $('status');
   s.textContent = text;
   if (act) {
@@ -156,7 +162,7 @@ function say(text, how = '', act = null) {
   }
   s.className = how;
   clearTimeout(quiet);
-  if (text && !how.includes('whole'))
+  if (text && !/whole|stay/.test(how))
     quiet = setTimeout(
       () => {
         s.textContent = '';
@@ -165,6 +171,7 @@ function say(text, how = '', act = null) {
     );
 }
 function coach(done) {
+  if (!storage) return; // it could not be told once: it would come back every time
   if (done === ui.hint) {
     ui.hint++;
     write('mcp-pose-ui', ui);
@@ -201,8 +208,11 @@ function openScene(scene) {
     discard(f);
   });
 }
-/** What is being done is kept in this browser until it is saved, where the chat program lets the page keep anything. */
-const keepDraft = () => write(options.draft, now);
+/** The pose is another one: what was said of the one before no longer holds. */
+function changed() {
+  options.onChange(JSON.parse(now));
+  if ($('status').classList.contains('stay')) say('');
+}
 function addFigure() {
   const f = new Figure(),
     i = figs.length;
@@ -224,7 +234,7 @@ function commit() {
     if (past.length > 100) past.shift();
     future = [];
     now = s;
-    keepDraft();
+    changed();
   }
   refresh(true);
 }
@@ -236,7 +246,7 @@ function step(back) {
   to.push(now);
   open(from.pop());
   now = save();
-  keepDraft();
+  changed();
   refresh(true);
   glide(a, 300);
   tell(t(back ? 'said.undone' : 'said.redone'));
@@ -1194,6 +1204,7 @@ function release(e) {
   if (held?.id !== e.pointerId) return;
   const { moved, move, g } = held;
   held = null;
+  if (waiting) shapesCame();
   stage.classList.remove('busy');
   if (e.type === 'pointercancel') {
     g.undo();
@@ -1313,6 +1324,7 @@ function press(e) {
     const { g, id, x, y } = held;
     g.undo();
     held = null;
+    if (waiting) shapesCame();
     part = '';
     stage.classList.remove('busy');
     fingers.set(id, { x, y });
@@ -1510,6 +1522,7 @@ function panels() {
   }
   pressed($('people'), 'who', who);
   $('around').hidden = !!free;
+  $('original').hidden = !!free || !$('picture').hasAttribute('src');
   $('free').hidden = !free;
   pressed(
     $('shape'),
@@ -1830,7 +1843,7 @@ function usePose(p, name, ready) {
         size = was;
         frameAll();
       }
-    } else if (!options.sizes.some(o => String(o) === String(size))) {
+    } else if (String(was) !== String(size) && !options.sizes.some(o => String(o) === String(size))) {
       size = was;
       frameAll();
     } // kept from a picture of another shape
@@ -2141,7 +2154,7 @@ function wire() {
   onPress('original', () => {
     const on = $('original').getAttribute('aria-pressed') !== 'true';
     $('original').setAttribute('aria-pressed', on);
-    $('picture').hidden = !on;
+    $('picture').classList.toggle('off', !on);
   });
   onPress('guide', () => {
     showGuide();
@@ -2173,6 +2186,7 @@ function wire() {
       return fitting ? back() : letGo();
     }
     if (e.key === 'Escape' && free) return lookAround(false);
+    if (e.key === 'Escape' && document.body.dataset.expanded === 'true') return options.onExpand();
     if (!(e.ctrlKey || e.metaKey)) return;
     const k = e.key.toLowerCase();
     if (k === 'z') {
@@ -2186,10 +2200,10 @@ function wire() {
   $('dock').addEventListener(
     'wheel',
     e => {
-      if (!e.deltaX && $('dock').scrollWidth > $('dock').clientWidth) {
-        e.preventDefault();
-        $('dock').scrollLeft += e.deltaY;
-      }
+      if (e.deltaX || (!working && document.body.dataset.expanded !== 'true')) return;
+      const was = $('dock').scrollLeft;
+      $('dock').scrollLeft += e.deltaY;
+      if ($('dock').scrollLeft !== was) e.preventDefault(); // at its end, the conversation scrolls
     },
     { passive: false },
   );
@@ -2209,37 +2223,64 @@ function tint() {
   floor.material.uniforms.a.value = dark ? 0.34 : 0.4;
   refresh();
 }
+const SLOW = 60_000; // milliseconds until the button is given back, though the chat program has not answered
 /** Hands the pose and its guides over, and says how it went. */
 let using = false;
 async function use() {
   if (using) return;
   using = true;
-  const label = $('use').querySelector('span'),
+  const button = $('use'),
+    label = button.querySelector('span'),
     was = label.innerHTML;
-  $('use').setAttribute('aria-busy', 'true');
+  button.style.minWidth = `${button.offsetWidth}px`;
+  button.setAttribute('aria-busy', 'true');
+  button.setAttribute('aria-label', t('save.saving'));
   label.textContent = t('save.saving');
+  let given = false;
+  const giveBack = () => {
+    if (given) return;
+    given = true;
+    label.innerHTML = was;
+    button.style.minWidth = '';
+    button.removeAttribute('aria-busy');
+    button.setAttribute('aria-label', t('bar.use_pose'));
+    using = false;
+  };
   say('');
   await new Promise(done => setTimeout(done, 30)); // the button is drawn before the guides take the page
+  const slow = setTimeout(() => {
+    giveBack();
+    say(t('save.slow'), 'stay');
+  }, SLOW);
   try {
-    const pose = JSON.parse(now),
-      guides = {};
-    for (const name of options.guides)
-      guides[name] = {
-        mimeType: 'image/png',
-        data: guide(figs, camera, ...size, name)
-          .toDataURL('image/png')
-          .split(',')[1],
-      };
-    refresh();
-    say(await options.onUse({ pose, guides }), 'long');
-    if (now === JSON.stringify(pose)) forget(options.draft);
+    const said = await options.onUse({ pose: JSON.parse(now), guides: drawGuides() });
+    clearTimeout(slow);
+    giveBack();
+    say(said || t('save.done'), 'stay'); // the chat program may ask the person before it writes for them
+    if (await options.onSaved()) say(said || t('save.sent'), 'long');
+    else say(said || t('save.saved'), 'stay');
   } catch (e) {
     console.error(e);
-    say(e.message, 'error');
+    say(e.message, 'error stay');
   }
-  label.innerHTML = was;
-  $('use').removeAttribute('aria-busy');
-  using = false;
+  clearTimeout(slow);
+  giveBack();
+}
+function drawGuides() {
+  try {
+    return Object.fromEntries(
+      options.guides.map(name => {
+        const [, data] = guide(figs, camera, ...size, name)
+          .toDataURL('image/png')
+          .split(',');
+        return [name, { mimeType: 'image/png', data }];
+      }),
+    );
+  } catch (cause) {
+    throw new Error(t('guide.failed'), { cause });
+  } finally {
+    refresh();
+  }
 }
 
 /** Draws the room. Answers whether this browser could. */
@@ -2319,9 +2360,10 @@ function build() {
 
 /**
  * Opens the editor. `given` has the config's `sizes`, `guides` and `bodyNote`, and
- * - `draft`: the name this pose is kept under in this browser until it is saved
  * - `pose` or `points`: what to open with; without them, a person standing
- * - `onUse(saved)`: hands the pose and its guides over, and answers with what to tell the person
+ * - `onChange(pose)`: the pose is another one
+ * - `onUse(saved)`: hands the pose and its guides over, and answers with what the server says of it, if anything
+ * - `onSaved()`: tells the chat that it is saved. False when the person has to
  * - `onExpand()`: the person asked for the whole window, or for the conversation back
  */
 export function openEditor(given) {
@@ -2329,8 +2371,7 @@ export function openEditor(given) {
   kind = options.guides.includes(ui.kind) ? ui.kind : options.guides[0];
   if (!build()) return false;
   wire();
-  const draft = readPose(read(options.draft));
-  if (draft || options.pose) open(JSON.stringify(draft || options.pose));
+  if (options.pose) open(JSON.stringify(options.pose));
   else if (options.points) openScene(sceneFrom(options.points, ...options.sizes[0]));
   else {
     open(JSON.stringify({ version: 1, ...presets.stand }));
@@ -2358,9 +2399,11 @@ export function openEditor(given) {
   });
   return true;
 }
+let waiting = false;
 /** The body shapes are here: everyone takes the body they were saved with. */
 export function shapesCame() {
-  if (!options) return;
+  waiting = !!held; // what is held goes back to how it was taken: the shapes come once it is let go
+  if (waiting) return;
   settle();
   for (const f of [...figs, ...(ghosts || [])]) {
     f.setBody(f.body);
@@ -2369,10 +2412,12 @@ export function shapesCame() {
   drawn = '';
   refresh(true);
 }
+/** Something the person should know before they use the pose. */
+export const notice = text => say(text, 'error stay');
 /** The picture that the pose came from, shown faintly behind the mannequin. */
 export function showOriginal({ mimeType, data }) {
   $('picture').src = `data:${mimeType};base64,${data}`;
-  $('picture').hidden = $('original').hidden = false;
+  $('picture').hidden = false;
   refresh(true);
 }
 /** The page fills the window, or is one more message of the conversation. */
@@ -2382,5 +2427,4 @@ export function setExpanded(can, on) {
   const name = t(on ? 'bar.shrink' : 'bar.expand');
   $('expand').setAttribute('aria-label', name);
   $('expand').title = name;
-  $('expand').setAttribute('aria-pressed', on);
 }

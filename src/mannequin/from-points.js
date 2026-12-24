@@ -32,7 +32,7 @@ function pointing(z, up) {
 let rest; // the mannequin with no pose, to measure turns from
 
 /** The mannequin in the pose of a person. Its own lengths stay, so only directions are taken from the points. */
-export function figureFrom(person) {
+function figureFrom(person) {
   rest ||= new Figure();
   const f = new Figure();
   const joints = Object.fromEntries(Object.entries(person.joints).map(([name, p]) => [name, v3(...p)]));
@@ -42,7 +42,12 @@ export function figureFrom(person) {
     limb(f, `foot_${s}`, joints[`hip_${s}`], joints[`knee_${s}`], joints[`ankle_${s}`]);
     if (joints[`ankle_${s}`] && joints[`knee_${s}`] && joints[`toes_${s}`]) foot(f, s, joints);
     limb(f, `hand_${s}`, joints[`shoulder_${s}`], joints[`elbow_${s}`], joints[`wrist_${s}`]);
-    if (person.hands[s]) hand(f, s, person.hands[s].map(p => v3(...p)));
+    if (person.hands[s])
+      hand(
+        f,
+        s,
+        person.hands[s].map(p => v3(...p)),
+      );
   }
   f.sync();
   return f;
@@ -106,7 +111,11 @@ function hand(f, s, p) {
   );
   // each finger closes about the line of the knuckles
   const palm = p[9].clone().sub(p[0]);
-  const hinge = p[17].clone().sub(p[5]).multiplyScalar(s === 'l' ? 1 : -1).normalize();
+  const hinge = p[17]
+    .clone()
+    .sub(p[5])
+    .multiplyScalar(s === 'l' ? 1 : -1)
+    .normalize();
   const flat = v => v.clone().addScaledVector(hinge, -v.dot(hinge));
   const bends = FINGERS.slice(1).map((_, i) => {
     const [a, b, c, d] = p.slice(5 + i * 4, 9 + i * 4);
@@ -131,6 +140,9 @@ const SEEN = {
   foot: 'ankle',
 };
 
+/** Without the joint before it, one of these did not pose its limb, so it does not place the camera either. */
+const BY = { wrist: 'elbow', ankle: 'knee' };
+
 /** The people of a picture of `W` by `H` pixels, and the camera that sees them as it does. */
 export function sceneFrom(points, W, H) {
   const middle = person => between(v3(...person.joints.hip_l), v3(...person.joints.hip_r));
@@ -152,8 +164,12 @@ function cameraFor(figs, points, W, H) {
   const marks = figs.flatMap((f, i) =>
     ['l', 'r'].flatMap(s =>
       Object.entries(SEEN).flatMap(([bone, joint]) => {
-        const p = points.people[i].joints[`${joint}_${s}`];
-        return p ? [{ f, bone: `${bone}_${s}`, x: W / 2 - (focal * p[0]) / p[2], y: H / 2 + (focal * p[1]) / p[2] }] : [];
+        const { joints } = points.people[i];
+        const p = joints[`${joint}_${s}`];
+        const posed = !(joint in BY) || joints[`${BY[joint]}_${s}`];
+        return p && posed
+          ? [{ f, bone: `${bone}_${s}`, x: W / 2 - (focal * p[0]) / p[2], y: H / 2 + (focal * p[1]) / p[2] }]
+          : [];
       }),
     ),
   );

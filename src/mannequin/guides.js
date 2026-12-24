@@ -40,6 +40,10 @@ const paint = (style, i) =>
 export function guide(figs, camera, W, H, style, scale = 1) {
   const w = Math.round(W * scale),
     h = Math.round(H * scale);
+  if (R?.getContext().isContextLost()) {
+    R.dispose();
+    R = undefined;
+  }
   if (!R) {
     R = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
     R.setPixelRatio(1);
@@ -85,11 +89,13 @@ export function guide(figs, camera, W, H, style, scale = 1) {
     S.add(l);
   }
   R.render(S, cam);
+  const lost = R.getContext().isContextLost();
   x.drawImage(R.domElement, 0, 0);
   figs.forEach((f, i) => {
     f.mesh.material = was[i][1];
     was[i][0]?.add(f.root);
   });
+  if (lost) throw new Error('the 3D view of the guides was lost');
   if (style === 'line') outline(x, w, h);
   return out;
 }

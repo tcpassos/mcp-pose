@@ -5,7 +5,7 @@ import { isRecord, readSize, SIDE_MAX, SIDE_MIN, type Fields, type Size } from '
 /** The key the config travels under, in `_meta`, in the structured content and in the tool's JSON text. */
 export const CONFIG_KEY = 'mcp-pose';
 
-export const GUIDES = ['line', 'mesh', 'openpose'] as const;
+const GUIDES = ['line', 'mesh', 'openpose'] as const;
 export type GuideName = (typeof GUIDES)[number];
 
 export interface ToolCall {
@@ -109,7 +109,7 @@ function list(value: unknown, name: string): readonly unknown[] {
   return value;
 }
 
-export function isPicture(value: unknown): value is Picture {
+function isPicture(value: unknown): value is Picture {
   return (
     isRecord(value) &&
     typeof value['data'] === 'string' &&

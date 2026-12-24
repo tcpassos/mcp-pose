@@ -49,7 +49,7 @@ def saved_pose(pose_id: str) -> str:
 
 
 def _file(pose_id: str, name: str) -> Path:
-    if not (pose_id.isascii() and pose_id.isalnum()):
+    if not (pose_id.isascii() and pose_id.isalnum() and len(pose_id) <= 64):
         raise ValueError("not a pose id")
     return FOLDER / f"{pose_id}.{name}"
 

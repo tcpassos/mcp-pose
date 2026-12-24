@@ -5,9 +5,10 @@
   "page.mannequin_failed": "O boneco não carregou. Recarregue a página.",
   "page.no_webgl": "Este navegador não abriu o 3D (WebGL). Tente em outro navegador ou ligue a aceleração por hardware.",
   "page.webgl_lost": "O 3D parou. Se não voltar sozinho, recarregue a página.",
-  "page.no_config": "O editor não pôde ser aberto: {reason}.",
+  "page.no_config": "O editor não pôde ser aberto: o servidor mandou algo que ele não conhece.",
   "page.tool_failed": "A pose não chegou: {reason}",
-
+  "page.cancelled": "O assistente parou antes de o editor abrir.",
+  "page.stored_failed": "A pose salva não abriu. Usar esta a substitui.",
   "bar.undo": "Desfazer",
   "bar.undo_title": "Desfazer (Ctrl+Z)",
   "bar.redo": "Refazer",
@@ -20,14 +21,14 @@
   "bar.shrink": "Voltar para a conversa",
   "bar.use": "Usar",
   "bar.use_pose": "Usar esta pose",
-
   "save.saving": "Salvando",
   "save.sent": "Pose enviada.",
   "save.saved": "Pose salva. Escreva “pronto” no chat para continuar.",
+  "save.done": "Pose salva.",
+  "save.slow": "O chat ainda não respondeu. Se a pose não chegar, use de novo.",
   "save.failed": "A pose não foi salva. {reason}",
-  "save.not_sent": "O chat não passou a pose adiante, então nada foi salvo. {reason}",
+  "save.not_sent": "O chat não passou a pose adiante, então nada foi salvo.",
   "save.message": "A pose está pronta. Pode continuar.",
-
   "stage.name": "Boneco",
   "stage.points": "Pontos do boneco",
   "stage.how": "Arraste, ou use as setas do teclado.",
@@ -35,7 +36,6 @@
   "stage.how_camera": "Arraste, ou use as setas para girar e as teclas mais e menos para aproximar.",
   "stage.coach_body": "Arraste uma parte do boneco.",
   "stage.coach_camera": "Arraste o fundo para girar a câmera.",
-
   "part.head": "Cabeça",
   "part.torso": "Tronco",
   "part.hips": "Quadril",
@@ -49,7 +49,6 @@
   "part.shin_r": "Joelho direito",
   "part.floor": "Pessoa inteira",
   "part.of_person": "{part} da pessoa {n}",
-
   "hint.head": "Arraste para inclinar. O anel vira o rosto.",
   "hint.torso": "Arraste para curvar. O anel gira os ombros.",
   "hint.hips": "Arraste para baixo para agachar. O anel gira o quadril e a haste inclina.",
@@ -58,12 +57,10 @@
   "hint.forearm": "Arraste para mudar o lado da dobra.",
   "hint.shin": "Arraste para mudar o lado da dobra.",
   "hint.floor": "Arraste para levar pelo chão. O anel vira a pessoa.",
-
   "handle.turn": "Girar: {part}",
   "handle.turn_person": "Virar a pessoa",
   "handle.bend": "Dobrar: {part}",
   "handle.tilt": "Inclinar: {part}",
-
   "card.back": "Voltar",
   "card.back_title": "Voltar (Esc)",
   "card.close": "Fechar",
@@ -76,7 +73,6 @@
   "card.gestures": "Gestos",
   "card.fingers": "Ajustar os dedos",
   "card.fingers_of": "Dedos: {part}",
-
   "body.change": "Mudar o corpo",
   "body.name": "Corpo",
   "body.name_of": "Corpo da pessoa {n}",
@@ -96,15 +92,54 @@
   "body.height": "Altura",
   "body.metres": "{n} m",
   "body.weight": "Peso",
-  "body.weights.woman": ["Muito magra", "Bem magra", "Magra", "Meio magra", "Médio", "Meio gorda", "Gorda", "Bem gorda", "Muito gorda"],
-  "body.weights.man": ["Muito magro", "Bem magro", "Magro", "Meio magro", "Médio", "Meio gordo", "Gordo", "Bem gordo", "Muito gordo"],
+  "body.weights.woman": [
+    "Muito magra",
+    "Bem magra",
+    "Magra",
+    "Meio magra",
+    "Médio",
+    "Meio gorda",
+    "Gorda",
+    "Bem gorda",
+    "Muito gorda"
+  ],
+  "body.weights.man": [
+    "Muito magro",
+    "Bem magro",
+    "Magro",
+    "Meio magro",
+    "Médio",
+    "Meio gordo",
+    "Gordo",
+    "Bem gordo",
+    "Muito gordo"
+  ],
   "body.muscle": "Músculos",
-  "body.muscles.woman": ["Muito fraca", "Bem fraca", "Fraca", "Meio fraca", "Médio", "Meio forte", "Forte", "Bem forte", "Muito forte"],
-  "body.muscles.man": ["Muito fraco", "Bem fraco", "Fraco", "Meio fraco", "Médio", "Meio forte", "Forte", "Bem forte", "Muito forte"],
+  "body.muscles.woman": [
+    "Muito fraca",
+    "Bem fraca",
+    "Fraca",
+    "Meio fraca",
+    "Médio",
+    "Meio forte",
+    "Forte",
+    "Bem forte",
+    "Muito forte"
+  ],
+  "body.muscles.man": [
+    "Muito fraco",
+    "Bem fraco",
+    "Fraco",
+    "Meio fraco",
+    "Médio",
+    "Meio forte",
+    "Forte",
+    "Bem forte",
+    "Muito forte"
+  ],
   "body.head": "Cabeça",
   "body.legs": "Pernas",
   "body.shoulders": "Ombros",
-
   "hand.relaxed": "Solta",
   "hand.open": "Aberta",
   "hand.spread": "Espalmada",
@@ -117,7 +152,6 @@
   "hand.gun": "Arminha",
   "hand.hold": "Segurando",
   "hand.claw": "Garra",
-
   "finger.thumb": "Polegar",
   "finger.index": "Indicador",
   "finger.middle": "Médio",
@@ -130,7 +164,6 @@
   "finger.out": "Aberto",
   "finger.together": "Juntos",
   "finger.apart": "Afastados",
-
   "camera.shape": "Formato da imagem",
   "camera.portrait": "Retrato",
   "camera.square": "Quadrado",
@@ -149,7 +182,6 @@
   "camera.outside": "Fora da imagem: {parts}.",
   "camera.outside_many": "Fora da imagem: {n} partes do corpo.",
   "list.and": "{a} e {b}",
-
   "guide.name": "Guia da pose",
   "guide.open": "Guia da pose. Abrir em tamanho real",
   "guide.open_title": "Abre a guia da pose em tamanho real",
@@ -162,7 +194,6 @@
   "guide.openpose_about": "Esqueleto OpenPose, com as mãos.",
   "guide.size": "{kind}, {w} por {h}",
   "guide.failed": "As guias não puderam ser desenhadas neste navegador.",
-
   "poses.name": "Poses",
   "poses.all": "Todas",
   "poses.kept": "Poses guardadas",
@@ -177,13 +208,11 @@
   "poses.was_kept": "{name} guardada neste navegador.",
   "poses.kept_full": "Já há 12 poses guardadas. Apague uma para guardar outra.",
   "poses.not_kept": "Este navegador não guardou a pose.",
-
   "group.stand": "Em pé",
   "group.move": "Ação",
   "group.sit": "Sentada",
   "group.floor": "Chão",
   "group.duo": "Dupla",
-
   "said.undone": "Desfeito.",
   "said.redone": "Refeito.",
   "said.moved": "{part}: posição mudada.",
@@ -199,7 +228,6 @@
   "said.angle": "A imagem agora usa este ângulo.",
   "said.leg_straight": "A perna está esticada. Aproxime o pé do quadril para dobrar.",
   "said.arm_straight": "O braço está esticado. Aproxime a mão do ombro para dobrar.",
-
   "pose.stand": "Em pé",
   "pose.arms": "Braços abertos",
   "pose.hips": "Mãos na cintura",

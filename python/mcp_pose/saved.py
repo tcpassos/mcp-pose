@@ -10,6 +10,7 @@ from typing import Any
 GUIDES = ("line", "mesh", "openpose")
 SIDE_MIN, SIDE_MAX = 64, 4096
 PEOPLE_MAX = 2
+PARTS_MAX = 100  # bones of a person, or measures of a body: more than the mannequin has
 #: The most bytes a guide may have. Real ones are far below it.
 GUIDE_BYTES_MAX = 16 * 1024 * 1024
 _PNG = b"\x89PNG\r\n\x1a\n"
@@ -28,7 +29,7 @@ def read_pose(value: Any) -> dict[str, Any]:
     if isinstance(value, str):
         try:
             value = json.loads(value)
-        except ValueError as exc:
+        except (ValueError, RecursionError) as exc:
             raise PoseError("the pose is not JSON") from exc
     if not isinstance(value, dict) or value.get("version") != 1:
         raise PoseError("not a pose of version 1")
@@ -51,12 +52,14 @@ def _figure(value: Any) -> dict[str, Any]:
     if not isinstance(value, dict) or not is_numbers(value.get("at"), 3) or not _finite(value.get("turn")):
         raise PoseError("a person of the pose has no place")
     turns = value.get("q")
-    if not isinstance(turns, dict) or not all(is_numbers(q, 4) and math.hypot(*q) > 0.5 for q in turns.values()):
+    if not isinstance(turns, dict) or len(turns) > PARTS_MAX:
+        raise PoseError("the pose has no bones, or too many")
+    if not all(is_numbers(q, 4) and math.hypot(*q) > 0.5 for q in turns.values()):
         raise PoseError("the turns of the bones must be quaternions")
     figure = {"at": value["at"], "turn": value["turn"], "q": turns}
     body = value.get("body")
     if body is not None:
-        if not isinstance(body, dict) or not all(_finite(measure) for measure in body.values()):
+        if not isinstance(body, dict) or len(body) > PARTS_MAX or not all(_finite(measure) for measure in body.values()):
             raise PoseError("the measures of a body must be numbers")
         figure["body"] = body
     return figure
@@ -90,7 +93,12 @@ def read_guides(value: Any, size: tuple[int, int] | list[int] | None = None) -> 
 
 
 def _finite(value: Any) -> bool:
-    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
+    if not isinstance(value, (int, float)) or isinstance(value, bool):
+        return False
+    try:
+        return math.isfinite(value)
+    except OverflowError:  # a whole number past any float
+        return False
 
 
 def is_numbers(value: Any, count: int) -> bool:

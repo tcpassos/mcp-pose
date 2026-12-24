@@ -22,9 +22,11 @@ export class RpcChannel {
     });
   }
 
-  request(method: string, params: Record<string, unknown>): Promise<unknown> {
+  /** With a `limit`, in milliseconds, a request that is not answered by then has failed. */
+  request(method: string, params: Record<string, unknown>, limit?: number): Promise<unknown> {
     const id = this.nextId++;
     return new Promise((resolve, reject) => {
+      if (limit) setTimeout(() => this.pending.delete(id) && reject(new Error(`${method} was not answered`)), limit);
       this.pending.set(id, { resolve, reject });
       this.peer.postMessage({ jsonrpc: '2.0', id, method, params }, '*');
     });

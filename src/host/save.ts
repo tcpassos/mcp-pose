@@ -1,5 +1,6 @@
 import type { Picture, PoseConfig } from '../core/config.js';
 import type { SavedPose } from '../core/pose.js';
+import { isRecord } from '../core/values.js';
 import { payload, type ChatHost } from './host.js';
 
 export interface Saved {
@@ -17,7 +18,8 @@ export class NotSent extends Error {}
 export async function store(host: Pick<ChatHost, 'callTool'>, config: PoseConfig, saved: Saved): Promise<string> {
   const { name, arguments: own } = config.saveTool;
   const answer = (config.saveUrl && (await post(config.saveUrl, saved))) || (await callTool());
-  if (answer['error']) throw new Error(String(answer['error']));
+  const error = answer['error'] ?? false;
+  if (error !== false) throw new Error(String(error));
   return typeof answer['message'] === 'string' ? answer['message'] : '';
 
   async function callTool(): Promise<Record<string, unknown>> {
@@ -40,6 +42,6 @@ async function post(url: string, saved: Saved): Promise<Record<string, unknown> 
     return undefined; // not reached: the chat program frames the page away from that host, or it is down
   }
   const answer = (await response.json().catch(() => ({}))) as unknown;
-  const said = typeof answer === 'object' && answer !== null ? { ...answer } : {};
-  return response.ok || 'error' in said ? said : { error: `HTTP ${response.status}` };
+  const said = isRecord(answer) ? answer : {};
+  return response.ok ? said : { error: said['error'] || `HTTP ${response.status}` };
 }

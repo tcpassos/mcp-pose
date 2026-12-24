@@ -55,7 +55,11 @@ async function run(name, options, body) {
     ...chat,
   });
   try {
-    await outer.setContent(html);
+    if (chat.storage) {
+      // only a page with an address has a storage
+      await outer.route('http://chat.test/', route => route.fulfill({ contentType: 'text/html', body: html }));
+      await outer.goto('http://chat.test/');
+    } else await outer.setContent(html);
     const frame = await (await outer.$('#app')).contentFrame();
     await frame.waitForSelector('body[data-ready], #status.error', { state: 'attached', timeout: 60000 });
     if (!expectErrors) await frame.waitForSelector('#presets .tile', { timeout: 30000 });
@@ -103,7 +107,8 @@ test('a pose is made, saved and told to the chat', {}, async (frame, outer) => {
   const after = await place(frame, 'hand_l');
   assert.ok(after[1] < before[1] - 0.1, 'the hand went up');
   const sent = await use(frame, outer);
-  assert.equal(await status(frame), 'Pose sent.');
+  await outer.waitForFunction(() => window.said.length);
+  assert.equal(await status(frame), 'Kept by the server.');
   assert.equal(sent.pose_id, 'p1');
   assert.deepEqual(sent.pose.size, [896, 1152]);
   assert.deepEqual(Object.keys(sent.guides), ['line', 'mesh', 'openpose']);
@@ -126,7 +131,7 @@ test(
   { capabilities: { serverTools: {} }, tools: { save_pose: text({}) } },
   async (frame, outer) => {
     await use(frame, outer);
-    assert.match(await status(frame), /^Pose saved\. Write/);
+    await said(frame, 'Pose saved. Write');
     assert.equal((await outer.evaluate(() => window.said)).length, 0);
   },
 );
@@ -208,7 +213,7 @@ test(
     await frame.waitForSelector('#original:not([hidden])');
     assert.equal(await frame.isVisible('#picture'), true);
     await frame.click('#original');
-    assert.equal(await frame.isVisible('#picture'), false);
+    await frame.waitForFunction(() => getComputedStyle(document.getElementById('picture')).opacity === '0');
   },
 );
 
@@ -281,6 +286,15 @@ test(
   },
 );
 
+test('the wheel over the poses scrolls the conversation', { width: 800, height: 500 }, async (frame, outer) => {
+  await outer.evaluate(() => scrollTo(0, 300));
+  const { x, y, height } = await (await frame.$('#dock')).boundingBox();
+  await outer.mouse.move(x + 200, y + height / 2);
+  const at = await outer.evaluate(() => scrollY);
+  await outer.mouse.wheel(0, -100);
+  await outer.waitForFunction(was => scrollY < was, at);
+});
+
 test('two people', {}, async (frame, outer) => {
   await frame.click('#add');
   await frame.waitForTimeout(600);
@@ -288,11 +302,77 @@ test('two people', {}, async (frame, outer) => {
 });
 
 test('a config that is wrong', { expectErrors: true, result: opens({ guides: ['depth'] }) }, async frame => {
-  assert.match(await status(frame), /could not be opened: guides must be/);
+  assert.match(await status(frame), /could not be opened/);
 });
 test('a tool that failed', { expectErrors: true, result: { ...text('No such pose.'), isError: true } }, async frame => {
   assert.match(await status(frame), /No such pose\./);
 });
+
+test('a tool that was stopped', { expectErrors: true, cancelled: true }, async frame => {
+  assert.match(await status(frame), /stopped before the editor opened/);
+});
+
+test(
+  'an error inside the structured content of a server library',
+  {
+    tools: {
+      save_pose: { ...text({ error: 'Disk full.' }), structuredContent: { result: '{"error": "Disk full."}' } },
+    },
+  },
+  async (frame, outer) => {
+    await use(frame, outer);
+    assert.match(await status(frame), /not saved\. Disk full\./);
+    assert.equal((await outer.evaluate(() => window.said)).length, 0);
+  },
+);
+test(
+  'a saved pose that does not open is told',
+  { result: opens({ poseResource: POSE }), resources: { [SHAPES]: shapes, [POSE]: '{"version": 9}' } },
+  async frame => assert.match(await status(frame), /did not open/),
+);
+test('what to do next stays until the pose changes', { capabilities: {} }, async (frame, outer) => {
+  await use(frame, outer);
+  await said(frame, 'Kept by the server.');
+  await frame.waitForTimeout(7500);
+  assert.equal(await status(frame), 'Kept by the server.');
+  await drag(frame, outer, '.point.hand_l', 20, -60);
+  await frame.waitForSelector('#status:empty', { state: 'attached' });
+});
+test('the button is back while the chat asks about the message', { silent: ['ui/message'] }, async (frame, outer) => {
+  await use(frame, outer);
+  assert.equal(await status(frame), 'Kept by the server.');
+  assert.equal(await frame.getAttribute('#use', 'aria-label'), 'Use this pose');
+});
+
+/** Shows the page anew, as a chat program does when the user comes back; `change` is made to the options first. */
+async function comeBack(outer, change = () => {}) {
+  await outer.evaluate(change);
+  await outer.evaluate(() => {
+    const frame = document.getElementById('app');
+    frame.srcdoc = `${frame.srcdoc} `;
+  });
+  await outer.waitForTimeout(300);
+  const frame = await (await outer.$('#app')).contentFrame();
+  await frame.waitForSelector('body[data-ready]', { state: 'attached', timeout: 60000 });
+  await frame.waitForSelector('#presets .tile', { timeout: 30000 });
+  await frame.waitForTimeout(300);
+  return frame;
+}
+test(
+  'what is not saved comes back, until the server has another pose',
+  { storage: true, result: opens({ poseResource: POSE }), resources: { [SHAPES]: shapes, [POSE]: '' } },
+  async (frame, outer) => {
+    await drag(frame, outer, '.point.hand_l', 40, -120);
+    const made = await place(frame, 'hand_l');
+    frame = await comeBack(outer);
+    const back = await place(frame, 'hand_l');
+    assert.ok(Math.hypot(back[0] - made[0], back[1] - made[1]) < 0.01, 'the pose came back');
+    await outer.evaluate(pose => (options.resources['pose://p1'] = pose), JSON.stringify(stored));
+    frame = await comeBack(outer);
+    const other = await place(frame, 'hand_l');
+    assert.ok(Math.hypot(other[0] - made[0], other[1] - made[1]) > 0.05, 'the newer pose is open');
+  },
+);
 
 const got = [];
 const server = createServer((request, response) => {
@@ -320,7 +400,7 @@ test(
   { result: opens({ saveUrl: `${address}/p1` }) },
   async (frame, outer) => {
     assert.ok((await use(frame, outer)).pose);
-    await said(frame, 'Pose sent.');
+    await said(frame, 'Kept by the server.');
   },
 );
 

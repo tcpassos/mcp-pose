@@ -84,7 +84,15 @@ body {
 body {
   height: 100dvh;
   overflow: hidden;
-  background: var(--bg-b);
+  background: none;
+}
+/* One more message of the conversation: the corners are round, as those of what is around it. */
+body:not([data-expanded='true']) {
+  clip-path: inset(0 round 16px);
+}
+/* Until the editor is open there is only what is said. */
+body:not([data-ready]) :is(#bar, #camtools, #guide, #dock, #points) {
+  visibility: hidden;
 }
 h1,
 h2,
@@ -204,10 +212,12 @@ svg {
   min-width: 38px;
   padding: 0 11px;
 }
-.icon:hover:not([aria-disabled='true']),
-.tool:hover {
-  background: var(--raised);
-  color: var(--text);
+@media (hover: hover) {
+  .icon:hover:not([aria-disabled='true']),
+  .tool:hover {
+    background: var(--raised);
+    color: var(--text);
+  }
 }
 .tool[aria-pressed='true'] {
   background: var(--hover);
@@ -223,10 +233,11 @@ svg {
 .main {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 8px;
-  height: 38px;
-  padding: 0 18px 0 14px;
-  border-radius: 19px;
+  height: 44px;
+  padding: 0 20px 0 16px;
+  border-radius: 22px;
   background: var(--accent);
   color: var(--accent-ink);
   font-weight: 600;
@@ -256,8 +267,10 @@ svg {
   border-radius: 9px;
   background: var(--raised);
 }
-.plain:hover {
-  background: var(--hover);
+@media (hover: hover) {
+  .plain:hover {
+    background: var(--hover);
+  }
 }
 
 #bar {
@@ -383,11 +396,13 @@ svg {
     translate 0.18s,
     box-shadow 0.2s;
 }
-.tile:hover,
 .tile[aria-pressed='true'] {
   color: var(--text);
 }
 @media (hover: hover) {
+  .tile:hover {
+    color: var(--text);
+  }
   .tile:hover .thumb {
     background: var(--hover);
     translate: 0 -2px;
@@ -463,11 +478,13 @@ svg {
 /* The picture the pose came from, behind the mannequin. */
 #picture {
   position: absolute;
-  object-fit: fill;
+  object-fit: contain;
+  border-radius: 3px;
   opacity: 0.45;
   pointer-events: none;
-  transition: opacity 0.3s;
+  transition: opacity 0.2s;
 }
+#picture.off,
 #stage:not([data-eye='image']) #picture {
   opacity: 0;
 }
@@ -486,7 +503,7 @@ svg {
   box-shadow:
     0 0 0 1px var(--edge),
     0 0 0 4000px var(--veil);
-  transition: opacity 0.3s;
+  transition: opacity 0.2s;
 }
 #frame i {
   position: absolute;
@@ -1156,6 +1173,10 @@ body.sheeted #status:not(.whole) {
   height: fit-content;
   max-width: min(340px, calc(100% - 24px));
 }
+#status:not(.whole) {
+  max-width: min(420px, calc(100% - 24px));
+  text-wrap: balance;
+}
 #status.error {
   color: var(--error);
 }
@@ -1478,8 +1499,8 @@ body.sheeted :is(#dock, #camtools, #guide) {
     margin: -10px -10px -8px 0;
   }
   .main {
-    height: 44px;
-    border-radius: 22px;
+    height: 50px;
+    border-radius: 25px;
   }
   .plain,
   .choice button,
@@ -1530,5 +1551,21 @@ body.sheeted :is(#dock, #camtools, #guide) {
   }
   button:active {
     scale: none !important;
+  }
+}
+@media (max-width: 380px) {
+  #bar {
+    gap: 4px;
+  }
+}
+@media (min-width: 860px) {
+  #dock .tile {
+    padding-top: 7px;
+  }
+}
+/* A scrollbar that takes room leaves the second line of a name none. */
+@media (max-width: 599px) and (hover: hover) {
+  :root {
+    --dock: 112px;
   }
 }

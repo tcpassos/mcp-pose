@@ -169,7 +169,7 @@ export const NORMAL = Object.freeze({
 });
 export const USUAL = [165, 175]; // the height a woman and a man start with
 /** Any saved body made whole: what is missing or senseless is as in the mannequin. */
-export function cleanBody(b) {
+function cleanBody(b) {
   return Object.fromEntries(
     Object.entries(RANGES).map(([k, [min, max]]) => [
       k,
@@ -731,10 +731,6 @@ export class Figure {
     this.setQuat(a, turnTo(rest[b].clone().sub(rest[a]), p0, elbow, p));
     this.setQuat(b, turnTo(rest[c].clone().sub(rest[b]), p0, tip.clone().sub(elbow), p));
     if (endQuat) this.setQuat(c, endQuat);
-  }
-  /** Bend, turn and tilt of a part, in degrees. */
-  angles(part) {
-    return this.startAngles(part).sum;
   }
   startAngles(part) {
     const s = part.endsWith('_r') ? -1 : 1,

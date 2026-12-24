@@ -4,14 +4,14 @@ import { PEOPLE_MAX, triple } from './pose.js';
 export type Point = readonly [x: number, y: number, z: number];
 
 /** The joints a person can be described by. The first group is needed; the others make the pose closer. */
-export const NEEDED = ['shoulder_l', 'shoulder_r', 'hip_l', 'hip_r'] as const;
+const NEEDED = ['shoulder_l', 'shoulder_r', 'hip_l', 'hip_r'] as const;
 const OTHERS = ['nose', 'ear', 'elbow', 'wrist', 'knee', 'ankle', 'toes'];
-export const JOINTS: readonly string[] = [
+const JOINTS: readonly string[] = [
   ...NEEDED,
   ...OTHERS.flatMap(name => (name === 'nose' ? [name] : [`${name}_l`, `${name}_r`])),
 ];
 /** A hand: the wrist, then thumb, index, middle, ring and little finger, each from its base to its tip. */
-export const HAND_POINTS = 21;
+const HAND_POINTS = 21;
 export type Side = 'l' | 'r';
 export interface Person {
   readonly joints: Readonly<Record<string, Point>>;

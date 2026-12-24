@@ -131,9 +131,9 @@ def _person(value: dict[str, Any]) -> dict[str, Any]:
         point = value.get(name)
         if point is None:
             continue
-        if not is_numbers(point, 3) or point[2] >= 0:
+        if not is_numbers(point, 3) or (short := _short(point))[2] >= 0:
             raise ValueError(f"{name} must be [x, y, z] in front of the camera (z below zero)")
-        person[name] = _short(point)
+        person[name] = short
     missing = [name for name in _NEEDED if name not in person]
     if missing:
         raise ValueError(f"a person of points needs {', '.join(missing)}")

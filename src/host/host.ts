@@ -2,8 +2,11 @@ import type { Picture, ToolCall } from '../core/config.js';
 import { isRecord } from '../core/values.js';
 import { RpcChannel } from './rpc.js';
 
+/** How long a resource may take, in milliseconds. */
+const READ_LIMIT = 30_000;
+
 /** The MCP Apps protocol version this page speaks. */
-export const PROTOCOL_VERSION = '2026-01-26';
+const PROTOCOL_VERSION = '2026-01-26';
 
 export type DisplayMode = 'inline' | 'fullscreen' | 'pip';
 export type Theme = 'light' | 'dark';
@@ -87,6 +90,11 @@ export class ChatHost {
     this.rpc.on('ui/notifications/tool-result', params => listener(params as ToolResult));
   }
 
+  /** The tool that opened the page was stopped: no result will come. */
+  onToolCancelled(listener: () => void): void {
+    this.rpc.on('ui/notifications/tool-cancelled', listener);
+  }
+
   /** Called with the whole context each time some of it changes. */
   onContext(listener: (context: Context) => void): void {
     this.rpc.on('ui/notifications/host-context-changed', params => {
@@ -103,7 +111,7 @@ export class ChatHost {
   /** The text of a resource of the server, or nothing where the chat program does not let a page read one. */
   async readResource(uri: string): Promise<string | undefined> {
     if (!('serverResources' in this.capabilities)) return undefined;
-    const answer = await this.rpc.request('resources/read', { uri });
+    const answer = await this.rpc.request('resources/read', { uri }, READ_LIMIT);
     const contents = isRecord(answer) ? answer['contents'] : undefined;
     const first: unknown = Array.isArray(contents) ? contents[0] : undefined;
     return isRecord(first) && typeof first['text'] === 'string' ? first['text'] : undefined;
@@ -133,20 +141,24 @@ export class ChatHost {
   }
 }
 
-/** What a tool answered: its structured content, or its first JSON text block. Throws the text of a failure. */
+/**
+ * What a tool answered: its structured content over its JSON text blocks, the first over the others. Both are
+ * read because a server library may wrap the text of a tool in a structured content of its own. Throws the
+ * text of a failure.
+ */
 export function payload(result: ToolResult): Record<string, unknown> {
   const texts = (result.content ?? []).flatMap(block => (block.type === 'text' && block.text ? [block.text] : []));
   if (result.isError) throw new Error(texts[0] ?? '');
-  if (result.structuredContent) return { ...result.structuredContent };
-  for (const text of texts) {
+  const said: Record<string, unknown> = {};
+  for (const text of texts.reverse()) {
     try {
       const parsed: unknown = JSON.parse(text);
-      if (isRecord(parsed)) return { ...parsed };
+      if (isRecord(parsed)) Object.assign(said, parsed);
     } catch {
       /* not JSON */
     }
   }
-  return {};
+  return Object.assign(said, result.structuredContent);
 }
 
 /** What the server put for the page in a tool result, wherever the chat program let it through. */

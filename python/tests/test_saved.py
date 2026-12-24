@@ -65,3 +65,16 @@ def test_the_page_is_here():
     assert "http-equiv" not in page()
     assert base64.b64decode(shapes(), validate=True).startswith(b"\x1f\x8b")
     assert RESOURCE_MIME == "text/html;profile=mcp-app"
+
+
+def test_what_is_out_of_all_measure_is_refused_too():
+    pose = json.loads(json.dumps(POSE))
+    pose["figures"][0]["turn"] = 10 ** 400
+    with pytest.raises(PoseError):
+        read_pose(pose)
+    pose = json.loads(json.dumps(POSE))
+    pose["figures"][0]["q"] = {f"bone{i}": [0, 0, 0, 1] for i in range(101)}
+    with pytest.raises(PoseError):
+        read_pose(pose)
+    with pytest.raises(PoseError):
+        read_pose("[" * 200_000)
