@@ -3,6 +3,10 @@
 A pose editor for a chat, as an [MCP App](https://github.com/modelcontextprotocol/ext-apps): the user poses a 3D
 mannequin in the conversation, and your MCP server gets the pose and the pictures that guide an image model to it.
 
+**[Try it in the browser](https://tcpassos.github.io/mcp-pose/)**: the page with a stand-in chat around it, nothing to install.
+
+![The editor in a chat: a mannequin running inside the frame of the picture, with handles on its joints, the guide in a corner and a row of ready poses below](docs/editor.jpg)
+
 - **It knows poses, and nothing else.** No image model is named in it. It makes three guides: the outline (`line`),
   the coloured body (`mesh`) and the OpenPose skeleton (`openpose`). What to do with them is up to your server.
 - **From nothing or from a picture.** It opens with a person standing, with a pose saved before, or with the people
@@ -11,6 +15,18 @@ mannequin in the conversation, and your MCP server gets the pose and the picture
 
 The user drags the mannequin's parts, picks among 53 ready poses for one or two people and 12 gestures for the hands,
 sets the body (age, height, weight, muscle, the proportions of a drawing) and the camera, and presses "Use this pose".
+
+The guides of the pose above, as your server gets them (`line`, `mesh` and `openpose`):
+
+![The same running pose as an outline, as a shaded body and as a coloured skeleton with fingers](docs/guides.jpg)
+
+Two people, in the dark theme:
+
+![Two mannequins of different colours hugging, in the dark theme](docs/two-people.jpg)
+
+On a phone:
+
+<img src="docs/phone.jpg" alt="The editor in a narrow window, with a crouching mannequin" width="300">
 
 ## How it fits
 
