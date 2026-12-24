@@ -91,6 +91,11 @@ const place = (frame, part) =>
     const f = document.getElementById('frame').getBoundingClientRect();
     return [(p.x + p.width / 2 - f.x) / f.width, (p.y + p.height / 2 - f.y) / f.height];
   }, part);
+/** Waits for what a glide ends in: how long its frames take depends on the machine. */
+async function until(holds, what) {
+  for (const end = Date.now() + 15000; !(await holds()); await new Promise(done => setTimeout(done, 100)))
+    assert.ok(Date.now() < end, what);
+}
 async function drag(frame, outer, selector, dx, dy) {
   const box = await (await frame.$(selector)).boundingBox();
   const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
@@ -121,9 +126,7 @@ test('a pose is made, saved and told to the chat', {}, async (frame, outer) => {
     { role: 'user', content: [{ type: 'text', text: 'The pose is ready. You can go on.' }] },
   ]);
   await frame.click('#undo');
-  await frame.waitForTimeout(600);
-  const back = await place(frame, 'hand_l');
-  assert.ok(Math.abs(back[1] - before[1]) < 0.01, 'undo brings the hand back');
+  await until(async () => Math.abs((await place(frame, 'hand_l'))[1] - before[1]) < 0.01, 'undo brings the hand back');
 });
 
 test(
