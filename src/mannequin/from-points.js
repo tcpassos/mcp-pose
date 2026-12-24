@@ -147,8 +147,10 @@ const BY = { wrist: 'elbow', ankle: 'knee' };
 export function sceneFrom(points, W, H) {
   const middle = person => between(v3(...person.joints.hip_l), v3(...person.joints.hip_r));
   const figs = points.people.map(figureFrom);
+  // `at` is the floor below the hips of someone who stands: turned or bent, the hips are beside it
+  const hips = f => between(f.pos('thigh_l'), f.pos('thigh_r'));
   figs.forEach((f, i) => {
-    f.at.copy(middle(points.people[i])).sub(middle(points.people[0]));
+    f.at.add(middle(points.people[i])).sub(middle(points.people[0])).sub(hips(f)).add(hips(figs[0]));
     f.sync();
   });
   const floor = Math.min(...figs.map(f => f.lowest()));
