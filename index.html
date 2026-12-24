@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title data-t="page.title">Pose editor</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+</head>
+<body>
+<h1 class="sr" data-t="page.title"></h1>
+
+<header id="bar" inert>
+  <div class="pill">
+    <button class="icon" id="undo" data-t-label="bar.undo" data-t-title="bar.undo_title"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
+    <button class="icon" id="redo" data-t-label="bar.redo" data-t-title="bar.redo_title"><svg viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
+  </div>
+  <div class="pill" id="people" role="group" data-t-label="bar.people"></div>
+  <span class="gap"></span>
+  <div class="pill" id="window" hidden><button class="icon" id="expand"><svg viewBox="0 0 24 24"><path class="out" d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/><path class="in" d="M20 10h-6V4M14 10l7-7M4 14h6v6M10 14l-7 7"/></svg></button></div>
+  <button class="main" id="use" data-t-label="bar.use_pose"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span><span class="long" data-t="bar.use_pose"></span><span class="short" data-t="bar.use"></span></span></button>
+</header>
+
+<main id="stage" data-t-label="stage.name">
+  <img id="picture" alt="" hidden>
+  <canvas id="view" aria-hidden="true"></canvas>
+  <div id="frame" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+  <svg id="gizmo" aria-hidden="true">
+    <path id="ring-floor"/><path id="ring-back"/><path id="ring-front"/><path id="stem"/>
+  </svg>
+  <div id="points" role="application" data-t-label="stage.points">
+    <button type="button" id="cam" data-t-label="stage.camera" aria-describedby="how-cam"><svg viewBox="0 0 24 24"><path d="M4 8h3l1.5-2h7L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.2"/></svg><span data-t="stage.camera"></span></button>
+  </div>
+  <p id="how" class="sr" data-t="stage.how"></p>
+  <p id="how-cam" class="sr" data-t="stage.how_camera"></p>
+
+  <section id="pop" aria-labelledby="pop-name" hidden>
+    <div class="row"><button class="icon small" id="unfit" data-t-label="card.back" data-t-title="card.back_title" hidden><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button><h2 id="pop-name"></h2><span class="gap"></span><button class="plain" id="plain-body" hidden data-t="body.plain"></button><button class="icon small" id="sheet-fit" data-t-label="camera.frame" data-t-title="camera.frame_title" hidden><svg viewBox="0 0 24 24"><path d="M4 9V5h4M20 9V5h-4M4 15v4h4M20 15v4h-4"/><circle cx="12" cy="12" r="2.5"/></svg></button><button class="icon small" id="pop-close" data-t-label="card.close" data-t-title="card.close_title"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
+    <p id="pop-hint" class="sr"></p>
+    <div id="shapes" role="group" data-t-label="card.gestures"></div>
+    <button type="button" class="next" id="fit-digits"><span data-t="card.fingers"></span><span class="gap"></span><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
+    <div id="digits" class="measures" role="group" aria-labelledby="pop-name" hidden><canvas id="close-up" width="552" height="340" aria-hidden="true"></canvas></div>
+    <button type="button" id="fit-body"><canvas id="portrait" width="176" height="232" aria-hidden="true"></canvas><span><b data-t="body.change"></b><span class="dim" id="body-now"></span></span><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
+    <div id="measures" class="measures" role="group" aria-labelledby="pop-name" hidden>
+      <div class="choice" id="sex" role="group" data-t-label="body.sex"><button type="button" data-sex="0" data-t="body.woman"></button><button type="button" data-sex="1" data-t="body.man"></button></div>
+      <button type="button" class="next" id="fit-style"><span data-t="body.style"></span><span class="gap"></span><span class="dim" id="style-now"></span><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
+      <p class="dim" id="body-note" hidden></p>
+    </div>
+    <div id="style" class="measures" role="group" aria-labelledby="pop-name" hidden>
+      <div class="choice" id="styles" role="group" data-t-label="body.style_group"><button type="button" data-style="realistic" data-t="body.realistic"></button><button type="button" data-style="chibi" data-t="body.chibi"></button></div>
+    </div>
+    <div class="row" id="pop-acts">
+      <button type="button" class="deed small" id="both"><svg viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11.5" height="11.5" rx="2"/><path d="M15.5 5.5V5a1.5 1.5 0 0 0-1.5-1.5H5A1.5 1.5 0 0 0 3.5 5v9A1.5 1.5 0 0 0 5 15.5h.5"/></svg><span data-t="card.both"></span></button>
+      <button type="button" class="deed small" id="straighten"><svg viewBox="0 0 24 24"><path d="M12 20V4M6 10l6-6 6 6"/></svg><span data-t="card.straighten"></span></button>
+      <button type="button" class="deed" id="mirror"><svg viewBox="0 0 24 24"><path d="M12 3v18" stroke-dasharray="3 4.5"/><path d="M8 6v12H2z"/><path d="M16 6v12h6z"/></svg><span data-t="card.mirror"></span></button>
+      <button type="button" class="deed" id="ground"><svg viewBox="0 0 24 24"><path d="M4 20h16M12 4v11M7.5 10.5 12 15l4.5-4.5"/></svg><span data-t="card.ground"></span></button>
+      <button type="button" class="deed" id="remove"><svg viewBox="0 0 24 24"><path d="M4 6.5h16M9 6.5v-3h6v3M6 6.5l1 14h10l1-14M10 11v5M14 11v5"/></svg><span data-t="card.remove"></span></button>
+    </div>
+  </section>
+
+  <p id="status" role="status" class="whole" data-t="page.loading"></p>
+  <p id="told" role="status" class="sr"></p>
+  <p id="coach" class="note" hidden></p>
+</main>
+
+<div id="notes">
+  <div id="free" class="note" hidden>
+    <span data-t="camera.around_now"></span>
+    <button id="back" aria-describedby="how-around" data-t="camera.back"></button>
+    <button id="use-view" data-t="camera.use_view"></button>
+  </div>
+  <div id="warn" class="note" role="status" hidden>
+    <span id="warn-text"></span>
+    <button id="warn-fit" data-t="camera.frame"></button>
+  </div>
+</div>
+
+<div id="camtools" inert role="group" data-t-label="stage.camera">
+  <div class="pill" id="shape" role="group" data-t-label="camera.shape"></div>
+  <div class="pill">
+    <button class="tool" id="fit" data-t-label="camera.frame" data-t-title="camera.frame_title"><svg viewBox="0 0 24 24"><path d="M4 9V5h4M20 9V5h-4M4 15v4h4M20 15v4h-4"/><circle cx="12" cy="12" r="2.5"/></svg><span data-t="camera.frame"></span></button>
+    <button class="tool" id="around" data-t-label="camera.around" data-t-title="camera.around_title"><svg viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/></svg><span data-t="camera.around"></span></button>
+    <button class="tool" id="original" data-t-label="camera.original" data-t-title="camera.original_title" aria-pressed="true" hidden><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="m4 17 5-4.5 3.5 3 3-2.5 5 4"/></svg><span data-t="camera.original"></span></button>
+  </div>
+  <p id="how-around" class="sr" data-t="camera.around_keys"></p>
+</div>
+
+<button id="guide" inert data-t-label="guide.open" data-t-title="guide.open_title">
+  <canvas id="guide-small"></canvas>
+</button>
+
+<nav id="dock" inert data-t-label="poses.name">
+  <button class="tile act" id="all" aria-haspopup="dialog"><span class="thumb"><svg viewBox="0 0 24 24"><rect x="4.5" y="4.5" width="6" height="6" rx="1.5"/><rect x="13.5" y="4.5" width="6" height="6" rx="1.5"/><rect x="4.5" y="13.5" width="6" height="6" rx="1.5"/><rect x="13.5" y="13.5" width="6" height="6" rx="1.5"/></svg></span><span data-t="poses.all"></span></button>
+  <button class="tile act" id="keep" data-t-title="poses.keep_title"><span class="thumb"><svg viewBox="0 0 24 24"><path d="M6 4h12v16l-6-4-6 4z"/><path d="M12 7.5v5M9.5 10h5"/></svg></span><span data-t="poses.keep"></span></button>
+  <div id="mine" role="group" data-t-label="poses.kept"></div>
+  <div id="presets" role="group" data-t-label="poses.ready"></div>
+</nav>
+
+<dialog id="gallery" aria-labelledby="gallery-name">
+  <div class="row"><h2 id="gallery-name" data-t="poses.ready"></h2><span class="gap"></span><button class="icon small" id="close-gallery" data-t-label="card.close"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
+  <div class="choice" id="groups" role="group" data-t-label="poses.groups"></div>
+  <div id="every" tabindex="-1"></div>
+</dialog>
+<dialog id="big" aria-labelledby="big-name">
+  <div class="row"><h2 id="big-name" data-t="guide.name"></h2><span class="gap"></span><button class="icon small" id="close-big" data-t-label="card.close"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
+  <div class="choice" id="kinds" role="group" data-t-label="guide.kind"></div>
+  <img id="big-picture" alt="">
+  <p class="dim" id="guide-for"></p>
+</dialog>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>
